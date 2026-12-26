@@ -1,0 +1,8 @@
+{
+  "name": "Saibot FX",
+  "short_name": "Saibot FX",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1110",
+  "theme_color": "#168055"
+}
