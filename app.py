@@ -1,3 +1,4 @@
+import json
 import os
 import time
 from datetime import datetime, timezone, timedelta
@@ -154,10 +155,20 @@ def api_chat():
 
     message = request.form.get("message", "")
     mode = request.form.get("mode", "chat")
+    history_raw = request.form.get("history", "[]")
     image_file = request.files.get("image")
     market = get_live_market_data()
 
     contents = []
+    try:
+        for turn in json.loads(history_raw)[-12:]:
+            role = "model" if turn.get("sender") == "ai" else "user"
+            txt = str(turn.get("text", "")).strip()
+            if txt:
+                contents.append(types.Content(role=role, parts=[types.Part.from_text(text=txt)]))
+    except Exception:
+        pass
+
     if image_file:
         img_bytes = image_file.read()
         contents.append(

@@ -229,15 +229,41 @@
     function toggleMode(m) { currentMode = (currentMode === m) ? "chat" : m; document.getElementById("btn-think").classList.toggle("active-mode", currentMode === "think"); document.getElementById("btn-news").classList.toggle("active-mode", currentMode === "news"); }
     function handleImage(i) { if (i.files && i.files[0]) document.getElementById("img-preview").style.display = "block"; }
     function clearImage() { document.getElementById("chart-upload").value = ""; document.getElementById("img-preview").style.display = "none"; }
-    function resetChat() { document.getElementById("chat-feed").innerHTML = ""; document.getElementById("hero").style.display = "flex"; }
+    const STORAGE_KEY = "saibot_fx_chat_v1";
+    let chatHistory = [];
 
-    function addBubble(text, sender, imgUrl = null) {
+    function saveChat() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory.slice(-60))); } catch (e) {}
+    }
+
+    function resetChat() {
+      chatHistory = [];
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("chat-feed").innerHTML = "";
+      document.getElementById("hero").style.display = "flex";
+    }
+
+    function renderBubble(text, sender, imgUrl = null) {
       document.getElementById("hero").style.display = "none";
       const feed = document.getElementById("chat-feed"), div = document.createElement("div");
       div.className = "msg " + sender; div.textContent = text;
       if (imgUrl) { const img = document.createElement("img"); img.src = imgUrl; div.appendChild(img); }
       feed.appendChild(div); feed.scrollTop = feed.scrollHeight;
     }
+
+    function addBubble(text, sender, imgUrl = null) {
+      renderBubble(text, sender, imgUrl);
+      chatHistory.push({ sender: sender, text: text });
+      saveChat();
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved) && saved.length > 0) {
+        chatHistory = saved;
+        chatHistory.forEach(m => renderBubble(m.text, m.sender, null));
+      }
+    } catch (e) {}
 
     function captureScreenFrame() {
       const video = document.getElementById("screen-video");
@@ -260,6 +286,7 @@
       const formData = new FormData();
       formData.append("message", text);
       formData.append("mode", mode);
+      formData.append("history", JSON.stringify(chatHistory.slice(-13, -1)));
 
       if (mode === "live") {
         const frameBlob = await captureScreenFrame();
