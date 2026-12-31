@@ -1,0 +1,5 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0d1110"/>
+  <circle cx="256" cy="256" r="190" fill="#168055"/>
+  <text x="256" y="295" font-family="system-ui, sans-serif" font-size="155" font-weight="700" fill="#ffffff" text-anchor="middle">FX</text>
+</svg>

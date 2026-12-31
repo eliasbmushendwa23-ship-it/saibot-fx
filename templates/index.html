@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Saibot FX</title>
   <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#0d1110" />
   <style>
     :root {
@@ -160,6 +161,7 @@
 
       <div id="tab-checker" class="tab-panel active">
         <button class="sub-btn" onclick="autoFillMarket()">Auto-Fill Live Time & Today's High-Impact News</button>
+        <div><label>Asset / Pair</label><select id="rc-pair"><option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option><option value="USDJPY">USD/JPY</option><option value="XAUUSD">Gold (XAU/USD)</option><option value="NAS100">NAS100 / US100</option></select></div>
         <div class="grid-2">
           <div><label>Direction</label><select id="rc-side"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
           <div><label>4H Trend</label><select id="rc-trend"><option value="up">Up</option><option value="down">Down</option><option value="none">None</option></select></div>
@@ -350,6 +352,7 @@
     async function runChecker() {
       const newsRaw = document.getElementById("rc-news").value.trim();
       const payload = {
+        pair: document.getElementById("rc-pair").value,
         side: document.getElementById("rc-side").value,
         trend: document.getElementById("rc-trend").value,
         zlow: parseFloat(document.getElementById("rc-zlow").value),
@@ -388,7 +391,7 @@
       }
 
       if (data.valid) {
-        lastCheckedTrade = { side: payload.side, ...data };
+        lastCheckedTrade = { pair: payload.pair, side: payload.side, ...data };
         const info = document.createElement("div");
         info.style.marginTop = "10px";
         info.textContent = "Entry: " + data.entry + " | Stop: " + data.stop + " (" + data.pips + " pips) | Target: " + data.target + " | Lots: " + data.lots + " | BE: " + data.breakeven;
@@ -423,7 +426,7 @@
         const card = document.createElement("div");
         card.className = "card";
         card.style.marginBottom = "8px";
-        card.textContent = r.date + " | " + r.side.toUpperCase() + " (" + r.lots + " lots) | Entry: " + r.entry + " | SL: " + r.stop + " | TP: " + r.target;
+        card.textContent = r.date + " | " + (r.pair || "EURUSD") + " " + r.side.toUpperCase() + " (" + r.lots + " lots) | Entry: " + r.entry + " | SL: " + r.stop + " | TP: " + r.target;
         list.appendChild(card);
       });
     }

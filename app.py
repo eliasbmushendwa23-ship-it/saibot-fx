@@ -135,6 +135,7 @@ def api_journal():
             float(data["stop"]),
             float(data["target"]),
             float(data["lots"]),
+            data.get("pair", "EURUSD"),
         )
         return jsonify({"status": "saved"})
     return jsonify(fc.get_journal())
