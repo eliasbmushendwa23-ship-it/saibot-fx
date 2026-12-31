@@ -51,9 +51,9 @@ def get_live_market_data():
 
     rate_info = "Unavailable"
     sources = [
-        ("https://jsdelivr.net" + "/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json", "eur", "usd"),
-        ("https://frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD", "rates", "USD"),
-        ("https://er-api.com" + "/v6/latest/EUR", "rates", "USD"),
+        ("https://cdn.jsdelivr.net" + "/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json", "eur", "usd"),
+        ("https://api.frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD", "rates", "USD"),
+        ("https://open.er-api.com" + "/v6/latest/EUR", "rates", "USD"),
     ]
     for url, root_key, sub_key in sources:
         try:
@@ -70,7 +70,7 @@ def get_live_market_data():
     high_impact_today = []
     news_summary = "No high-impact USD/EUR events found today."
     try:
-        r = requests.get("https://faireconomy.media" + "/ff_calendar_thisweek.json", timeout=5)
+        r = requests.get("https://nfs.faireconomy.media" + "/ff_calendar_thisweek.json", timeout=5)
         if r.ok:
             events = r.json()
             lines = []
