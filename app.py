@@ -50,15 +50,17 @@ def get_live_market_data():
     today_date = now_eat.strftime("%Y-%m-%d")
 
     rate_info = "Unavailable"
-    for url in [
-        "https://frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD",
-        "https://er-api.com" + "/v6/latest/EUR",
-    ]:
+    sources = [
+        ("https://jsdelivr.net" + "/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json", "eur", "usd"),
+        ("https://frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD", "rates", "USD"),
+        ("https://er-api.com" + "/v6/latest/EUR", "rates", "USD"),
+    ]
+    for url, root_key, sub_key in sources:
         try:
             r = requests.get(url, timeout=5)
             if r.ok:
                 j = r.json()
-                val = j.get("rates", {}).get("USD")
+                val = j.get(root_key, {}).get(sub_key)
                 if val:
                     rate_info = f"{round(float(val), 5)}"
                     break
