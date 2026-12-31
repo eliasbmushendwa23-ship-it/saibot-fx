@@ -179,10 +179,14 @@ def api_chat():
             )
         )
 
+    st = fc.get_settings()
+    fp = fc.check_fundingpips_guard(st["balance"], st["balance"], st["balance"], st["risk_pct"])
     market_context = (
         f"[LIVE MARKET FEED | Tanzania Time: {market['eat_time']} EAT | "
         f"EUR/USD Reference Rate: {market['eurusd_rate']} | "
         f"Today's High-Impact News: {market['news_summary']}]\n"
+        f"[FUNDINGPIPS ACCOUNT GUARD | Size: ${st['balance']} | Risk/Trade: {st['risk_pct']}% | "
+        f"5% Daily Buffer: ${fp['daily_buffer_usd']} | 10% Overall Buffer: ${fp['overall_buffer_usd']}]\n"
     )
 
     prompt_text = market_context + message

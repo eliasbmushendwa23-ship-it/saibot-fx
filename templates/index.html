@@ -184,6 +184,7 @@
           <div><label>Trades Today</label><input id="rc-trades" type="number" value="0" /></div>
           <div><label>Losses Today</label><input id="rc-losses" type="number" value="0" /></div>
         </div>
+        <div class="grid-2"><div><label>Daily Start Equity ($)</label><input id="rc-dstart" type="number" step="1" placeholder="e.g. 5000" /></div><div><label>Current Equity ($)</label><input id="rc-curreq" type="number" step="1" placeholder="e.g. 4920" /></div></div>
         <div><label>High-Impact News (HH:MM, comma separated or empty)</label><input id="rc-news" type="text" value="" /></div>
         <button class="action-btn" onclick="runChecker()">Check Setup & Calculate Lots</button>
         <div id="rc-output" class="card" style="display:none; margin-top:8px;"></div>
@@ -365,7 +366,9 @@
         time: parseClock(document.getElementById("rc-time").value),
         news: newsRaw ? newsRaw.split(",").map(parseClock) : [],
         trades: parseInt(document.getElementById("rc-trades").value),
-        losses: parseInt(document.getElementById("rc-losses").value)
+        losses: parseInt(document.getElementById("rc-losses").value),
+        ...(document.getElementById("rc-dstart").value ? { daily_start_equity: parseFloat(document.getElementById("rc-dstart").value) } : {}),
+        ...(document.getElementById("rc-curreq").value ? { current_equity: parseFloat(document.getElementById("rc-curreq").value) } : {})
       };
       const res = await fetch("/api/check", {
         method: "POST",
@@ -390,6 +393,16 @@
         out.appendChild(row);
       }
 
+      if (data.fp_guard) {
+        const g = document.createElement("div");
+        g.style.marginTop = "8px";
+        g.style.fontSize = "12px";
+        g.className = data.fp_guard.allowed ? "pass" : "fail";
+        g.textContent = data.fp_guard.allowed
+          ? "FundingPips Guard: 5% Daily Buffer $" + data.fp_guard.daily_buffer_usd + " | 10% Max Buffer $" + data.fp_guard.overall_buffer_usd
+          : data.fp_guard.reason;
+        out.appendChild(g);
+      }
       if (data.valid) {
         lastCheckedTrade = { pair: payload.pair, side: payload.side, ...data };
         const info = document.createElement("div");

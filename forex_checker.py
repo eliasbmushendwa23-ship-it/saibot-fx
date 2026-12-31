@@ -107,6 +107,19 @@ def signal(side, zlow, zhigh, c, prev, pip_size=0.0001):
         return (l <= zhigh and cl > zhigh) and ((min(o, cl) - l >= 2 * body and (h - cl) <= rng / 3) or (cl > o and pcl < po and o <= (pcl + tol) and cl >= po))
     return (h >= zlow and cl < zlow) and ((h - max(o, cl) >= 2 * body and (cl - l) <= rng / 3) or (cl < o and pcl > po and o >= (pcl - tol) and cl <= po))
 
+
+def check_fundingpips_guard(account_size, current_equity, daily_start_equity, risk_percent):
+    daily_loss = max(0.0, daily_start_equity - current_equity)
+    max_daily_limit = account_size * 0.05
+    max_overall_floor = account_size * 0.90
+    proposed_risk_usd = current_equity * (risk_percent / 100.0)
+    remaining_daily_buffer = max_daily_limit - daily_loss
+    if (current_equity - proposed_risk_usd) <= max_overall_floor:
+        return {"allowed": False, "reason": "BLOCKED: Trade risks breaching 10% Max Overall Drawdown", "daily_buffer_usd": round(remaining_daily_buffer, 2), "overall_buffer_usd": round(current_equity - max_overall_floor, 2)}
+    if remaining_daily_buffer <= 0 or proposed_risk_usd >= (remaining_daily_buffer * 0.8):
+        return {"allowed": False, "reason": "BLOCKED: Trade uses over 80% of remaining 5% Daily Limit", "daily_buffer_usd": round(remaining_daily_buffer, 2), "overall_buffer_usd": round(current_equity - max_overall_floor, 2)}
+    return {"allowed": True, "reason": "OK", "daily_buffer_usd": round(remaining_daily_buffer, 2), "overall_buffer_usd": round(current_equity - max_overall_floor, 2)}
+
 def check(d):
     settings = get_settings()
     pair = str(d.get("pair", "EURUSD")).upper()
@@ -119,7 +132,11 @@ def check(d):
     target = entry + (1 if buy else -1) * REWARD * risk * pip_size
     room = pips(float(d["next"]), entry, pip_size) if buy else pips(entry, float(d["next"]), pip_size)
     balance = float(d.get("balance", settings["balance"]))
-    risk_decimal = float(d.get("risk_pct", settings["risk_pct"])) / 100.0
+    risk_pct = float(d.get("risk_pct", settings["risk_pct"]))
+    risk_decimal = risk_pct / 100.0
+    current_eq = float(d.get("current_equity", balance))
+    daily_start_eq = float(d.get("daily_start_equity", current_eq))
+    fp_guard = check_fundingpips_guard(balance, current_eq, daily_start_eq, risk_pct)
     pipvalue = float(d.get("pipvalue", spec["pipvalue"] if pair != "EURUSD" else settings["pipvalue"]))
     step, minlot = float(d.get("step", settings["step"])), float(d.get("minlot", settings["minlot"]))
     raw = (balance * risk_decimal) / (risk * pipvalue) if risk else 0
@@ -136,5 +153,6 @@ def check(d):
         "Under 2 trades today": int(d["trades"]) < 2,
         "Under 2 losses today": int(d["losses"]) < 2,
         "Lot size within risk": lots >= minlot,
+        "FundingPips 5% daily & 10% max drawdown": fp_guard["allowed"],
     }
-    return {"valid": all(rules.values()), "rules": rules, "pair": pair, "entry": round(entry, digits), "stop": round(stop, digits), "target": round(target, digits), "pips": risk, "lots": lots, "breakeven": round(entry + (entry - stop), digits)}
+    return {"valid": all(rules.values()), "rules": rules, "pair": pair, "entry": round(entry, digits), "stop": round(stop, digits), "target": round(target, digits), "pips": risk, "lots": lots, "breakeven": round(entry + (entry - stop), digits), "fp_guard": fp_guard}
