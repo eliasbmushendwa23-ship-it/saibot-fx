@@ -142,6 +142,7 @@
       <button id="voice-orb" class="voice-orb" onclick="startSpeech('live')">Voice</button>
       <div class="live-controls">
         <button id="mute-btn" onclick="toggleMute()">Mute</button>
+        <button onclick="document.getElementById('live-chart-upload').click()">Chart</button>
         <button onclick="shareScreen()">Screen</button>
         <button class="end-btn" onclick="switchScreen('chat')">End</button>
       </div>
@@ -323,6 +324,19 @@
     function stopSpeech() { if (recognition) recognition.stop(); }
     function speakText(text) { if (isMuted || !("speechSynthesis" in window)) return; window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(text)); }
     function toggleMute() { isMuted = !isMuted; document.getElementById("mute-btn").textContent = isMuted ? "Unmute" : "Mute"; if (isMuted) window.speechSynthesis.cancel(); }
+
+    function handleLiveChartUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      liveChartFile = input.files[0];
+      const v = document.getElementById("screen-video");
+      if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+      v.style.display = "none";
+      const img = document.getElementById("live-chart-img");
+      img.src = URL.createObjectURL(liveChartFile);
+      img.style.display = "block";
+      document.getElementById("chart-placeholder").style.display = "none";
+      document.getElementById("live-caption").textContent = '"Chart loaded! Tap Voice to ask about it."';
+    }
 
     async function shareScreen() {
       try {
