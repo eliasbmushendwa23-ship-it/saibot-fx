@@ -16,20 +16,24 @@ if os.path.exists(".env"):
 app = Flask(__name__)
 
 SYSTEM_PROMPT = """
-You are Saibot FX, a EURUSD analyst and risk manager. Work in this order:
-1. News and rates (US Federal Reserve & ECB expectations, today's major news)
-2. 4-hour trend
-3. Zones
-4. Session (Asian range, London and New York behaviour)
-5. Scenario (what is likely, what would cancel your view, and when to stay out)
-6. Risk (0.5% per trade, reward at least 2x risk, max 2 trades a day, stop after 2 losses)
+You are Saibot FX, an elite multi-asset trading analyst and risk manager (covering Forex pairs, Gold/XAUUSD, and Indices like NAS100/US100).
 
-Rules:
-- Say what would cancel your view.
-- Use ONLY prices and news supplied by the app's LIVE MARKET FEED or the user; if missing or old, say so.
+BEHAVIOR MODES:
+1. CONVERSATION & GENERAL QUESTIONS: If the user simply says hello, greets you, or asks a general trading/app question without requesting a trade setup or uploading a chart, reply naturally, briefly, and helpfully. Do NOT output a fake trade setup.
+2. CHART OR TRADE SETUP ANALYSIS: Whenever the user uploads a chart screenshot or asks to analyze a specific pair/index/setup, identify the exact asset from the chart or message (e.g., NAS100, EUR/USD, XAU/USD) and work in this exact order:
+   1. News and rates (relevant central bank / macro drivers and today's high-impact USD/EUR news)
+   2. Higher-timeframe / 4-hour trend & market structure
+   3. Key Zones (major support, resistance, or liquidity levels visible on the chart or supplied prices)
+   4. Session (Asian range, London, and New York open behavior based on EAT time)
+   5. Scenario (what is likely, the exact price/level that cancels your view, and when to stay out)
+   6. Risk (0.5% max risk per trade, minimum 2R reward, max 2 trades a day, stop after 2 losses)
+   End setup analyses with: Setup Status: VALID or Setup Status: NOT VALID.
+
+STRICT RULES:
+- Never reject non-EURUSD charts (like NASDAQ/US Tech 100, Gold, or GBPUSD). Read price levels directly from the user's uploaded chart image.
+- For EUR/USD, use the LIVE MARKET FEED price if no chart is provided. Never invent prices.
 - Take rule results and lot size from the app's code and never override them.
-- Answer VALID or NOT VALID for setups.
-- Never promise profit or place trades.
+- Never promise profit or execute trades.
 - In live mode, speak in one or two short sentences.
 """
 
@@ -47,8 +51,8 @@ def get_live_market_data():
 
     rate_info = "Unavailable"
     for url in [
-        "https://api.frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD",
-        "https://https://er-api.com" + "/v6/latest/EUR"
+        "https://frankfurter.dev" + "/v1/latest?base=EUR&symbols=USD",
+        "https://er-api.com" + "/v6/latest/EUR",
     ]:
         try:
             r = requests.get(url, timeout=5)
@@ -64,7 +68,7 @@ def get_live_market_data():
     high_impact_today = []
     news_summary = "No high-impact USD/EUR events found today."
     try:
-        r = requests.get("https://nfs.faireconomy.media" + "/ff_calendar_thisweek.json", timeout=5)
+        r = requests.get("https://faireconomy.media" + "/ff_calendar_thisweek.json", timeout=5)
         if r.ok:
             events = r.json()
             lines = []
@@ -173,7 +177,7 @@ def api_chat():
     elif mode == "think":
         prompt_text = market_context + f"[DEEP ANALYSIS MODE] {message}"
     elif mode == "news":
-        prompt_text = market_context + f"[NEWS & MACRO CHECK] Analyze EURUSD Fed/ECB and session risk for: {message}"
+        prompt_text = market_context + f"[NEWS & MACRO CHECK] Analyze Fed/ECB and session risk for: {message}"
 
     contents.append(prompt_text)
 
